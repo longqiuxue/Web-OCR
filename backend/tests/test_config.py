@@ -26,3 +26,10 @@ def test_default_paths_are_anchored_to_project_root():
 
     assert settings.storage_root == PROJECT_ROOT / "storage"
     assert settings.database_url == f"sqlite:///{PROJECT_ROOT / 'data' / 'web_ocr.db'}"
+
+
+def test_env_example_relative_paths_are_anchored_to_project_root():
+    settings = Settings(_env_file=PROJECT_ROOT / ".env.example")
+
+    assert settings.storage_root == PROJECT_ROOT / "storage"
+    assert settings.database_url == f"sqlite:///{PROJECT_ROOT / 'data' / 'web_ocr.db'}"

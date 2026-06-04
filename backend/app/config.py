@@ -4,11 +4,18 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+SQLITE_URL_PREFIX = "sqlite:///"
+
+
+def _project_path(value: Path) -> Path:
+    if value.is_absolute():
+        return value
+    return PROJECT_ROOT / value
 
 
 class Settings(BaseSettings):
@@ -41,6 +48,24 @@ class Settings(BaseSettings):
     supported_extensions: set[str] = Field(
         default_factory=lambda: {".png", ".jpg", ".jpeg", ".webp", ".pdf"}
     )
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def resolve_relative_sqlite_url(cls, value: str) -> str:
+        if not value.startswith(SQLITE_URL_PREFIX):
+            return value
+        raw_path = value.removeprefix(SQLITE_URL_PREFIX)
+        if raw_path in {"", ":memory:"}:
+            return value
+        db_path = Path(raw_path)
+        if db_path.is_absolute():
+            return value
+        return f"{SQLITE_URL_PREFIX}{PROJECT_ROOT / db_path}"
+
+    @field_validator("storage_root", mode="after")
+    @classmethod
+    def resolve_relative_storage_root(cls, value: Path) -> Path:
+        return _project_path(value)
 
     @property
     def enabled_cleanup_providers(self) -> list[str]:
