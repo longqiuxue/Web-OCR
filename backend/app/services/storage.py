@@ -56,7 +56,7 @@ class LocalStorage:
         manifest_path = self._temp_workspace(temp_id) / "manifest.json"
         return json.loads(manifest_path.read_text(encoding="utf-8"))
 
-    def promote_temp_files(self, temp_id: str, record_id: Any) -> dict[str, Path]:
+    def promote_temp_files(self, temp_id: str, record_id: Any) -> tuple[Path, Path]:
         workspace = self._temp_workspace(temp_id)
         originals_target = self._record_directory("originals", record_id)
         pages_target = self._record_directory("pages", record_id)
@@ -64,9 +64,9 @@ class LocalStorage:
         self._replace_directory(workspace / "originals", originals_target)
         self._replace_directory(workspace / "pages", pages_target)
 
-        return {"originals": originals_target, "pages": pages_target}
+        return originals_target, pages_target
 
-    def write_exports(self, record_id: Any, markdown_text: str) -> dict[str, Path]:
+    def write_exports(self, record_id: Any, markdown_text: str) -> tuple[Path, Path]:
         exports_dir = self._record_directory("exports", record_id)
         exports_dir.mkdir(parents=True, exist_ok=True)
 
@@ -74,7 +74,7 @@ class LocalStorage:
         txt_path = exports_dir / "final.txt"
         markdown_path.write_text(markdown_text, encoding="utf-8")
         txt_path.write_text(markdown_to_txt(markdown_text), encoding="utf-8")
-        return {"markdown": markdown_path, "txt": txt_path}
+        return markdown_path, txt_path
 
     def _temp_workspace(self, temp_id: str) -> Path:
         return self.root / "tmp" / self._safe_name(temp_id, "temp_id")

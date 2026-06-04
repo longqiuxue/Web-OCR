@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import fitz
+import pytest
 from PIL import Image
 
 from app.services.document import convert_upload_to_pages
@@ -12,19 +13,20 @@ def test_local_storage_temp_manifest_and_exports_write_final_files(tmp_path: Pat
     storage = LocalStorage(tmp_path / "storage")
     temp_id = storage.new_temp_id()
 
-    storage.create_temp_workspace(temp_id)
-    storage.write_temp_manifest(
+    workspace = storage.create_temp_workspace(temp_id)
+    manifest_path = storage.write_temp_manifest(
         temp_id,
         {
             "original_filename": "sample.pdf",
             "pages": [{"page_number": 1, "text": "one"}],
         },
     )
-    storage.write_exports("record-1", "# sample.pdf\n\n## Page 1\n\none")
+    markdown_path, txt_path = storage.write_exports("record-1", "# sample.pdf\n\n## Page 1\n\none")
 
-    manifest_path = tmp_path / "storage" / "tmp" / temp_id / "manifest.json"
-    markdown_path = tmp_path / "storage" / "exports" / "record-1" / "final.md"
-    txt_path = tmp_path / "storage" / "exports" / "record-1" / "final.txt"
+    assert temp_id and len(temp_id) == 32
+    int(temp_id, 16)
+    assert workspace == tmp_path / "storage" / "tmp" / temp_id
+    assert storage.read_temp_manifest(temp_id)["original_filename"] == "sample.pdf"
 
     assert manifest_path.read_text(encoding="utf-8") == (
         '{\n'
@@ -39,6 +41,39 @@ def test_local_storage_temp_manifest_and_exports_write_final_files(tmp_path: Pat
     )
     assert markdown_path.read_text(encoding="utf-8") == "# sample.pdf\n\n## Page 1\n\none"
     assert txt_path.read_text(encoding="utf-8") == "sample.pdf\n\nPage 1\n\none"
+
+
+def test_local_storage_saves_original_basename_and_exposes_temp_pages_dir(tmp_path: Path):
+    storage = LocalStorage(tmp_path / "storage")
+    temp_id = "temp-1"
+
+    original_path = storage.save_original_bytes(temp_id, "../sample.png", b"image-bytes")
+    pages_dir = storage.temp_pages_dir(temp_id)
+
+    assert original_path == tmp_path / "storage" / "tmp" / temp_id / "originals" / "sample.png"
+    assert original_path.read_bytes() == b"image-bytes"
+    assert pages_dir == tmp_path / "storage" / "tmp" / temp_id / "pages"
+    assert pages_dir.exists()
+
+
+def test_local_storage_promotes_temp_files_and_replaces_existing_targets(tmp_path: Path):
+    storage = LocalStorage(tmp_path / "storage")
+    temp_id = "temp-1"
+    storage.save_original_bytes(temp_id, "sample.png", b"original")
+    page_path = storage.temp_pages_dir(temp_id) / "page-001.png"
+    page_path.write_bytes(b"page")
+
+    existing = tmp_path / "storage" / "pages" / "7"
+    existing.mkdir(parents=True)
+    (existing / "stale.png").write_bytes(b"stale")
+
+    originals_target, pages_target = storage.promote_temp_files(temp_id, 7)
+
+    assert originals_target == tmp_path / "storage" / "originals" / "7"
+    assert pages_target == tmp_path / "storage" / "pages" / "7"
+    assert (originals_target / "sample.png").read_bytes() == b"original"
+    assert (pages_target / "page-001.png").read_bytes() == b"page"
+    assert not (pages_target / "stale.png").exists()
 
 
 def test_build_markdown_groups_pdf_pages():
@@ -87,3 +122,8 @@ def test_convert_upload_to_pages_renders_one_page_pdf(tmp_path: Path):
     assert pages[0].image_path == output_dir / "page-001.png"
     assert (output_dir / "page-001.png").exists()
     assert (output_dir / "page-001.png").stat().st_size > 0
+
+
+def test_convert_upload_to_pages_rejects_unsupported_type(tmp_path: Path):
+    with pytest.raises(ValueError, match="Unsupported file_type"):
+        convert_upload_to_pages(tmp_path / "source.txt", "text", tmp_path / "pages")
