@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.config import Settings
+from app.config import PROJECT_ROOT, Settings
 
 
 def test_default_settings_keep_upload_size_unlimited(tmp_path: Path):
@@ -19,3 +19,10 @@ def test_settings_expose_configured_cleanup_providers(tmp_path: Path):
     )
 
     assert settings.enabled_cleanup_providers == ["gemini", "kimi", "glm", "qwen"]
+
+
+def test_default_paths_are_anchored_to_project_root():
+    settings = Settings(_env_file=None)
+
+    assert settings.storage_root == PROJECT_ROOT / "storage"
+    assert settings.database_url == f"sqlite:///{PROJECT_ROOT / 'data' / 'web_ocr.db'}"

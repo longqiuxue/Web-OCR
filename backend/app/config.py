@@ -8,11 +8,18 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-    database_url: str = "sqlite:///./data/web_ocr.db"
-    storage_root: Path = Path("./storage")
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    database_url: str = f"sqlite:///{PROJECT_ROOT / 'data' / 'web_ocr.db'}"
+    storage_root: Path = PROJECT_ROOT / "storage"
     ocr_provider: str = "paddleocr"
     paddleocr_lang: str = "ch"
     cleanup_providers: str = "gemini,kimi,glm,qwen"
