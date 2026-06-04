@@ -1,3 +1,5 @@
+import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.models import CleanupRun, OCRPage, OCRRecord, UploadSession
@@ -53,3 +55,16 @@ def test_database_models_can_persist_record_page_cleanup_and_upload(db_session):
     assert db_session.exec(select(OCRPage)).one().raw_ocr_text == "text"
     assert db_session.exec(select(CleanupRun)).one().provider == "qwen"
     assert db_session.exec(select(UploadSession)).one().temp_id == "temp-1"
+
+
+def test_database_rejects_page_without_parent_record(db_session):
+    db_session.add(
+        OCRPage(
+            record_id=999,
+            page_number=1,
+            image_path="/storage/pages/missing/page-001.png",
+        )
+    )
+
+    with pytest.raises(IntegrityError):
+        db_session.commit()
