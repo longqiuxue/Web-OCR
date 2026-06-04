@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
 import fitz
+from PIL import Image
 
 
 @dataclass(frozen=True)
@@ -19,7 +19,8 @@ def convert_upload_to_pages(source_path: Path, file_type: str, output_dir: Path)
     normalized_type = file_type.lower()
     if normalized_type == "image":
         destination = output_dir / "page-001.png"
-        shutil.copy2(source_path, destination)
+        with Image.open(source_path) as image:
+            image.convert("RGB").save(destination, format="PNG")
         return [RenderedPage(page_number=1, image_path=destination)]
 
     if normalized_type == "pdf":

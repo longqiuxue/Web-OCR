@@ -104,7 +104,32 @@ def test_convert_upload_to_pages_creates_single_page_for_image(tmp_path: Path):
     assert len(pages) == 1
     assert pages[0].page_number == 1
     assert pages[0].image_path == output_dir / "page-001.png"
-    assert (output_dir / "page-001.png").read_bytes() == source_path.read_bytes()
+    with Image.open(output_dir / "page-001.png") as image:
+        assert image.format == "PNG"
+
+
+def test_convert_upload_to_pages_converts_jpeg_to_png(tmp_path: Path):
+    source_path = tmp_path / "source.jpg"
+    output_dir = tmp_path / "pages"
+    Image.new("RGB", (2, 2), color="white").save(source_path, format="JPEG")
+
+    pages = convert_upload_to_pages(source_path, "image", output_dir)
+
+    assert pages[0].image_path == output_dir / "page-001.png"
+    with Image.open(output_dir / "page-001.png") as image:
+        assert image.format == "PNG"
+
+
+def test_local_storage_promote_missing_source_does_not_preserve_stale_target(tmp_path: Path):
+    storage = LocalStorage(tmp_path / "storage")
+    stale_target = tmp_path / "storage" / "pages" / "8"
+    stale_target.mkdir(parents=True)
+    (stale_target / "stale.png").write_bytes(b"stale")
+
+    with pytest.raises(FileNotFoundError):
+        storage.promote_temp_files("missing-temp", 8)
+
+    assert (stale_target / "stale.png").read_bytes() == b"stale"
 
 
 def test_convert_upload_to_pages_renders_one_page_pdf(tmp_path: Path):

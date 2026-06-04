@@ -87,8 +87,7 @@ class LocalStorage:
             raise ValueError(f"Refusing to replace unexpected storage path: {target}")
 
         if not source.exists():
-            target.mkdir(parents=True, exist_ok=True)
-            return
+            raise FileNotFoundError(f"Cannot promote missing storage directory: {source}")
 
         if target.exists():
             shutil.rmtree(target)
