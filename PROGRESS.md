@@ -58,7 +58,9 @@ Notes:
 
 ### Task 3: Storage, Markdown, And Document Rendering
 
-Implementation completed and spec review passed. A quality review found issues, which were fixed before this progress checkpoint:
+Completed and reviewed.
+
+A quality review found issues, which were fixed before this progress checkpoint:
 
 - Image inputs are converted to real PNG page files instead of copied with a `.png` suffix.
 - `promote_temp_files()` validates all temp source directories before replacing targets to avoid partial promotion.
@@ -70,7 +72,7 @@ Key files:
 - `backend/app/services/document.py`
 - `backend/tests/test_document.py`
 
-Current verification:
+Latest verification:
 
 ```bash
 .venv/bin/python -m pytest backend/tests/test_config.py backend/tests/test_storage.py backend/tests/test_document.py -q
@@ -81,10 +83,6 @@ Result:
 ```text
 17 passed, 5 PyMuPDF/SWIG deprecation warnings
 ```
-
-Remaining Task 3 action:
-
-- Run one final code-quality review or local review pass before marking Task 3 fully complete.
 
 ## Not Started
 
