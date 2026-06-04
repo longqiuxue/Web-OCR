@@ -36,7 +36,7 @@ class OCRRecord(SQLModel, table=True):
 
 class OCRPage(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    record_id: int = Field(foreign_key="ocrrecord.id")
+    record_id: int = Field(foreign_key="ocrrecord.id", index=True)
     page_number: int
     image_path: str
     raw_ocr_text: str = Field(default="")
@@ -46,7 +46,7 @@ class OCRPage(SQLModel, table=True):
 
 class CleanupRun(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    record_id: Optional[int] = Field(default=None, foreign_key="ocrrecord.id")
+    record_id: Optional[int] = Field(default=None, foreign_key="ocrrecord.id", index=True)
     provider: str
     model: str
     input_text: str
