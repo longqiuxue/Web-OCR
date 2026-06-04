@@ -120,7 +120,7 @@ def test_convert_upload_to_pages_converts_jpeg_to_png(tmp_path: Path):
         assert image.format == "PNG"
 
 
-def test_local_storage_promote_missing_source_does_not_preserve_stale_target(tmp_path: Path):
+def test_local_storage_promote_missing_workspace_preserves_existing_targets(tmp_path: Path):
     storage = LocalStorage(tmp_path / "storage")
     stale_target = tmp_path / "storage" / "pages" / "8"
     stale_target.mkdir(parents=True)
@@ -130,6 +130,27 @@ def test_local_storage_promote_missing_source_does_not_preserve_stale_target(tmp
         storage.promote_temp_files("missing-temp", 8)
 
     assert (stale_target / "stale.png").read_bytes() == b"stale"
+
+
+def test_local_storage_promote_partial_workspace_makes_no_replacements(tmp_path: Path):
+    storage = LocalStorage(tmp_path / "storage")
+    temp_id = "partial-temp"
+    storage.save_original_bytes(temp_id, "sample.png", b"new-original")
+    (tmp_path / "storage" / "tmp" / temp_id / "pages").rmdir()
+
+    old_originals = tmp_path / "storage" / "originals" / "9"
+    old_pages = tmp_path / "storage" / "pages" / "9"
+    old_originals.mkdir(parents=True)
+    old_pages.mkdir(parents=True)
+    (old_originals / "old.png").write_bytes(b"old-original")
+    (old_pages / "old-page.png").write_bytes(b"old-page")
+
+    with pytest.raises(FileNotFoundError):
+        storage.promote_temp_files(temp_id, 9)
+
+    assert (old_originals / "old.png").read_bytes() == b"old-original"
+    assert (old_pages / "old-page.png").read_bytes() == b"old-page"
+    assert not (old_originals / "sample.png").exists()
 
 
 def test_convert_upload_to_pages_renders_one_page_pdf(tmp_path: Path):

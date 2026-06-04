@@ -58,11 +58,14 @@ class LocalStorage:
 
     def promote_temp_files(self, temp_id: str, record_id: Any) -> tuple[Path, Path]:
         workspace = self._temp_workspace(temp_id)
+        originals_source = workspace / "originals"
+        pages_source = workspace / "pages"
         originals_target = self._record_directory("originals", record_id)
         pages_target = self._record_directory("pages", record_id)
 
-        self._replace_directory(workspace / "originals", originals_target)
-        self._replace_directory(workspace / "pages", pages_target)
+        self._ensure_promotable_sources(originals_source, pages_source)
+        self._replace_directory(originals_source, originals_target)
+        self._replace_directory(pages_source, pages_target)
 
         return originals_target, pages_target
 
@@ -86,12 +89,14 @@ class LocalStorage:
         if not self._is_known_record_target(target):
             raise ValueError(f"Refusing to replace unexpected storage path: {target}")
 
-        if not source.exists():
-            raise FileNotFoundError(f"Cannot promote missing storage directory: {source}")
-
         if target.exists():
             shutil.rmtree(target)
         shutil.copytree(source, target)
+
+    def _ensure_promotable_sources(self, *sources: Path) -> None:
+        missing = [source for source in sources if not source.exists()]
+        if missing:
+            raise FileNotFoundError(f"Cannot promote missing storage directory: {missing[0]}")
 
     def _is_known_record_target(self, path: Path) -> bool:
         resolved = path.resolve()
