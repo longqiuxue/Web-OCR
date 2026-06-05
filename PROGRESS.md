@@ -86,12 +86,9 @@ Result:
 
 ### Task 4: OCR Provider And Upload Endpoint
 
-Implementation committed in `964bb27`, then quality review found upload processing risks. Fixes are currently applied in the working tree but not yet committed because the sandbox is blocking writes to `.git/index.lock`.
+Completed and reviewed.
 
-Changed files awaiting commit:
-
-- `backend/app/routers/ocr.py`
-- `backend/tests/test_ocr_upload.py`
+Implementation committed in `964bb27`, then quality review found upload processing risks. Fixes were committed in `e9d0e9e`.
 
 Key files:
 
@@ -123,22 +120,47 @@ Result:
 21 passed, 5 PyMuPDF/SWIG deprecation warnings
 ```
 
-Remaining Task 4 action:
-
-- Commit the two modified Task 4 files once Git staging is available.
-- Re-run Task 4 quality review or local review.
-- Mark Task 4 complete after review.
-
-## Not Started
-
 ### Task 5: File Serving, Records, History, And Export
 
-Goal:
+Completed and verified. Files are currently in the working tree but not committed because Git staging is blocked by `.git/index.lock: Operation not permitted` in the sandbox, and two escalated approval attempts timed out.
 
-- Add controlled file serving.
-- Save final Markdown records.
-- Promote temp files into permanent local storage.
-- List history, load detail, and export `.txt`.
+Key files:
+
+- `backend/app/routers/files.py`
+- `backend/app/routers/records.py`
+- `backend/app/main.py`
+- `backend/tests/test_records.py`
+
+Implemented:
+
+- Add controlled local file serving under `/api/files/{path}` with path escape protection.
+- Add save endpoint that reads an upload session, promotes temp originals/pages into permanent storage, writes final Markdown and `.txt` export files, and persists `OCRRecord`/`OCRPage` rows.
+- Add history list endpoint.
+- Add record detail endpoint with saved page image URLs and Markdown text.
+- Add `.txt` export endpoint.
+
+Latest verification:
+
+```bash
+.venv/bin/python -m pytest backend/tests/test_config.py backend/tests/test_storage.py backend/tests/test_document.py backend/tests/test_ocr_upload.py backend/tests/test_records.py -v
+```
+
+Result:
+
+```text
+24 passed, 5 PyMuPDF/SWIG deprecation warnings
+```
+
+Remaining Task 5 action:
+
+- Commit the Task 5 files once Git staging is available:
+
+```bash
+git add PROGRESS.md backend/app/main.py backend/app/routers/files.py backend/app/routers/records.py backend/tests/test_records.py
+git commit -m "feat: add record history and export endpoints"
+```
+
+## Not Started
 
 ### Task 6: LLM Cleanup Endpoint
 
@@ -197,6 +219,10 @@ git status --short
 ## Latest Commits
 
 ```text
+e9d0e9e fix: handle invalid upload processing
+964bb27 feat: add ocr upload endpoint
+7889377 docs: add implementation progress checkpoint
+0cf9f28 docs: update progress after storage phase
 e481dea fix: prevent partial storage promotion
 f80f0ed fix: harden document storage handling
 be34f6c fix: align storage service contract

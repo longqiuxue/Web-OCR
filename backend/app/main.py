@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import init_db
-from app.routers import ocr
+from app.routers import files, ocr, records
 
 
 @asynccontextmanager
@@ -25,6 +25,8 @@ app.add_middleware(
 )
 
 app.include_router(ocr.router)
+app.include_router(records.router)
+app.include_router(files.router)
 
 
 @app.get("/api/health")
