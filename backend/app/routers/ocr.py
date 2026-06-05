@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -41,11 +42,15 @@ async def upload_for_ocr(
     content = await file.read()
     original_path = storage.save_original_bytes(temp_id, original_filename, content)
     file_type = _file_type_for_extension(extension)
-    rendered_pages = convert_upload_to_pages(
-        original_path,
-        file_type,
-        storage.temp_pages_dir(temp_id),
-    )
+    try:
+        rendered_pages = convert_upload_to_pages(
+            original_path,
+            file_type,
+            storage.temp_pages_dir(temp_id),
+        )
+    except Exception:
+        shutil.rmtree(storage.root / "tmp" / temp_id, ignore_errors=True)
+        raise HTTPException(status_code=400, detail="File upload or processing failed.")
 
     page_payloads: List[Dict[str, Any]] = []
     response_pages: List[OCRPageResult] = []
@@ -70,6 +75,7 @@ async def upload_for_ocr(
         "file_type": file_type,
         "original_file_path": str(original_path),
         "ocr_provider": provider_name,
+        "page_count": len(response_pages),
         "pages": page_payloads,
         "combined_markdown": combined_markdown,
     }

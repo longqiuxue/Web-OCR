@@ -84,11 +84,16 @@ Result:
 17 passed, 5 PyMuPDF/SWIG deprecation warnings
 ```
 
-## Not Started
-
 ### Task 4: OCR Provider And Upload Endpoint
 
-Planned files:
+Implementation committed in `964bb27`, then quality review found upload processing risks. Fixes are currently applied in the working tree but not yet committed because the sandbox is blocking writes to `.git/index.lock`.
+
+Changed files awaiting commit:
+
+- `backend/app/routers/ocr.py`
+- `backend/tests/test_ocr_upload.py`
+
+Key files:
 
 - `backend/app/schemas.py`
 - `backend/app/dependencies.py`
@@ -98,10 +103,33 @@ Planned files:
 - `backend/app/main.py`
 - `backend/tests/test_ocr_upload.py`
 
-Goal:
+Implemented:
 
 - Add PaddleOCR provider abstraction.
 - Add upload endpoint that saves original files, renders pages, runs OCR, writes temp manifest, and returns combined Markdown.
+- Corrupt supported-extension files now return `400` with `File upload or processing failed.` and the temp workspace is cleaned.
+- OCR failures are isolated per page and return `ocr_status: failed`.
+- Temp manifest includes `page_count`.
+
+Latest verification:
+
+```bash
+.venv/bin/python -m pytest backend/tests/test_config.py backend/tests/test_storage.py backend/tests/test_document.py backend/tests/test_ocr_upload.py -v
+```
+
+Result:
+
+```text
+21 passed, 5 PyMuPDF/SWIG deprecation warnings
+```
+
+Remaining Task 4 action:
+
+- Commit the two modified Task 4 files once Git staging is available.
+- Re-run Task 4 quality review or local review.
+- Mark Task 4 complete after review.
+
+## Not Started
 
 ### Task 5: File Serving, Records, History, And Export
 
